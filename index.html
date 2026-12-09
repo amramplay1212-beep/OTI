@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>fireXbottle</title>
+  <style>
+    :root {
+      --bg-deep: #060412;
+      --bg-mid: #140a33;
+      --panel: rgba(16, 12, 36, 0.88);
+      --border: rgba(168, 85, 247, 0.38);
+      --pink: #ff2a85;
+      --cyan: #00f5d4;
+      --purple: #8b5cf6;
+      --gold: #ffb703;
+      --green: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(255, 42, 133, 0.25), transparent 42%),
+        radial-gradient(circle at 82% 22%, rgba(0, 245, 212, 0.22), transparent 44%),
+        radial-gradient(circle at 50% 75%, rgba(139, 92, 246, 0.3), transparent 55%),
+        linear-gradient(155deg, var(--bg-deep) 0%, var(--bg-mid) 55%, #05030e 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      touch-action: none;
+    }
+
+    .glow-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(75px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .orb-1 { width: 320px; height: 320px; top: -60px; right: -60px; background: rgba(255, 42, 133, 0.24); }
+    .orb-2 { width: 340px; height: 340px; bottom: -80px; left: -60px; background: rgba(0, 245, 212, 0.2); }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(8, 6, 22, 0.88);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+      z-index: 10;
+    }
+
+    .top-left, .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pill.gems { border-color: rgba(56, 189, 248, 0.5); color: #bae6fd; }
+    .pill.coins { border-color: rgba(255, 183, 3, 0.5); color: #fde68a; }
+    .pill.trophies { border-color: rgba(255, 42, 133, 0.55); color: #fbcfe8; }
+
+    .ctrl-btn {
+      padding: 5px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(28, 22, 62, 0.9);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ctrl-btn.active {
+      border-color: var(--pink);
+      box-shadow: 0 0 12px rgba(255, 42, 133, 0.35);
+      color: #ffd6e7;
+    }
+
+    .profile-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .avatar-fx {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #ff924c, #ff2a85);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 10px;
+    }
+
+    /* Lobby */
+    #lobby {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 18px 18px;
+    }
+
+    #lobby.hidden { display: none; }
+
+    .mode-box {
+      width: 240px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .mode-card {
+      margin-top: 7px;
+      padding: 10px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #7c3aed, #a855f7);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .center-stage {
+      position: absolute;
+      left: 50%;
+      top: 47%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      width: min(94vw, 560px);
+    }
+
+    .glow-brand {
+      margin: 0 0 8px;
+      font-size: clamp(32px, 6.5vw, 52px);
+      font-weight: 950;
+      letter-spacing: 0.8px;
+      line-height: 1.05;
+      background: linear-gradient(90deg, #ff2a85, #ffb703, #00f5d4, #c084fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 20px rgba(0, 245, 212, 0.35)) drop-shadow(0 0 28px rgba(255, 42, 133, 0.4));
+    }
+
+    .brawler-circle {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      border: 4px solid var(--cyan);
+      background: rgba(15, 23, 42, 0.86);
+      box-shadow: 0 0 28px rgba(0, 245, 212, 0.38);
+      display: grid;
+      place-items: center;
+      font-size: 42px;
+    }
+
+    .hero-panel {
+      padding: 12px 16px;
+      border-radius: 18px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      z-index: 4;
+    }
+
+    .battle-btn {
+      padding: 14px 32px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #10b981);
+      color: #052e16;
+      font-size: 19px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(16, 185, 129, 0.42);
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .dock-btn {
+      padding: 12px 16px;
+      border-radius: 15px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-size: 13px;
+      font-weight: 900;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .dock-btn.trophies { background: linear-gradient(135deg, #f59e0b, #ec4899); }
+    .dock-btn.brawlers { background: linear-gradient(135deg, #8b5cf6, #ec4899); }
+    .dock-btn.shop { background: linear-gradient(135deg, #2563eb, #06b6d4); }
+    .dock-btn.pass { background: linear-gradient(135deg, #f97316, #eab308); color: #171204; }
+
+    /* Matchmaking Overlay */
+    #matchmaking-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 3, 16, 0.9);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 30;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #matchmaking-overlay.open { display: flex; }
+
+    .radar-ring {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 4px solid rgba(0, 245, 212, 0.25);
+      border-top-color: var(--cyan);
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Arena View */
+    #arena-view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #arena-view.active { display: flex; }
+
+    #battle-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 10px;
+      background: rgba(8, 6, 22, 0.88);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+      z-index: 12;
+    }
+
+    .hp-bar {
+      width: 105px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ff2a85, #ffb703, #00f5d4);
+    }
+
+    #arena-canvas {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Dual Joysticks (LEFT = MOVE, RIGHT = AIM/SHOOT) & One-Time Match Powers */
+    #controls-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: none;
+      z-index: 14;
+    }
+
+    #controls-layer.active { display: block; }
+
+    .joy-base {
+      position: absolute;
+      bottom: 18px;
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(10, 8, 28, 0.45);
+      backdrop-filter: blur(4px);
+      pointer-events: auto;
+    }
+
+    #move-joy {
+      left: 18px;
+      border: 2px solid rgba(0, 245, 212, 0.65);
+      box-shadow: 0 0 18px rgba(0, 245, 212, 0.2);
+    }
+
+    #aim-joy {
+      right: 18px;
+      border: 2px solid rgba(255, 42, 133, 0.65);
+      box-shadow: 0 0 18px rgba(255, 42, 133, 0.22);
+    }
+
+    .joy-label {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    #move-joy .joy-label { color: #00f5d4; }
+    #aim-joy .joy-label { color: #ff7ab6; }
+
+    .joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 46px;
+      height: 46px;
+      margin-left: -23px;
+      margin-top: -23px;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    #move-knob {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #00f5d4);
+      box-shadow: 0 0 16px rgba(0, 245, 212, 0.6);
+    }
+
+    #aim-knob {
+      background: radial-gradient(circle at 30% 30%, #ffffff, #ff2a85);
+      box-shadow: 0 0 16px rgba(255, 42, 133, 0.6);
+    }
+
+    #powers-dock {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .power-btn {
+      padding: 7px 10px;
+      border-radius: 13px;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      background: rgba(24, 15, 58, 0.92);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .power-btn.used {
+      opacity: 0.35;
+      filter: grayscale(0.85);
+      pointer-events: none;
+    }
+
+    /* End Screen Card */
+    #end-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 4, 16, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 32;
+    }
+
+    #end-overlay.open { display: flex; }
+
+    .end-card {
+      width: 100%;
+      max-width: 440px;
+      background: #141827;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .end-tag {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+
+    .end-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .end-again {
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .end-lobby {
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 3, 14, 0.8);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 26;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 820px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 24px;
+      padding: 20px;
+      background: linear-gradient(155deg, #2b1366, #140b33 60%, #0d0821);
+      border: 2px solid rgba(168, 85, 247, 0.55);
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .close-btn {
+      padding: 7px 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pass-banner {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 183, 3, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .pass-nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .range-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .range-btn {
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .range-btn.active { background: var(--gold); color: #171204; border-color: var(--gold); }
+
+    .pass-track-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(125px, 1fr));
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .pass-col { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .vip-slot, .std-slot {
+      width: 100%;
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .vip-slot { background: linear-gradient(160deg, #2563eb, #1d4ed8); border-color: rgba(255, 183, 3, 0.6); }
+    .std-slot { background: linear-gradient(160deg, #1e3a8a, #0f172a); }
+    .tier-badge {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #22c55e; color: #052e16; font-weight: 900; font-size: 12px;
+      display: grid; place-items: center;
+    }
+    .claim-btn {
+      margin-top: 7px; width: 100%; padding: 6px 8px; border-radius: 9px; border: none;
+      font-weight: 900; font-size: 11px; cursor: pointer; background: #10b981; color: #052e16;
+    }
+    .claim-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .code-box {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px;
+      border-radius: 16px;
+      background: rgba(0, 245, 212, 0.08);
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      margin-bottom: 10px;
+      align-items: center;
+    }
+
+    .code-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .code-input {
+      flex: 1;
+      min-width: 170px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(9, 7, 22, 0.85);
+      color: #fff;
+      font-weight: 800;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .offer-filters {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .card-item {
+      padding: 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12); display: flex; flex-direction: column; gap: 7px;
+    }
+    .real-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: 900;
+      background: rgba(255, 183, 3, 0.2);
+      color: #fde68a;
+      border: 1px solid rgba(255, 183, 3, 0.45);
+    }
+    .act-btn {
+      padding: 8px 12px; border-radius: 11px; border: none; font-weight: 800; font-size: 12px;
+      cursor: pointer; background: var(--purple); color: #fff;
+    }
+    .act-btn.done { background: #22c55e; color: #052e16; }
+    .act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .toast {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 45;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="glow-orb orb-1"></div>
+  <div class="glow-orb orb-2"></div>
+  <div id="toast" class="toast"></div>
+
+  <div id="app">
+    <header class="top-bar">
+      <div class="top-left">
+        <button class="ctrl-btn" id="btn-touch-toggle" title="ג'ויסטיקים">🕹️</button>
+        <div class="pill" id="top-pass-pill">🎟️ <span id="top-pass-label">0/1000 (T250)</span></div>
+        <div class="pill gems">💎 <span id="top-gems">25,088</span></div>
+        <div class="pill coins">🪙 <span id="top-coins">64,915</span></div>
+        <div class="pill trophies" id="top-trophies-pill">🏆 <span id="top-trophies">0</span></div>
+      </div>
+      <div class="top-right">
+        <button class="ctrl-btn active" id="btn-groove">ARCADE GROOVE ♫</button>
+        <button class="ctrl-btn" id="btn-fullscreen">FULLSCREEN ⛶</button>
+        <div class="profile-box">
+          <div>
+            <div style="font-size:9px;color:#fde68a;">CHAMPION</div>
+            <div>FIREX_KING</div>
+          </div>
+          <div class="avatar-fx">FX</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Lobby -->
+    <main id="lobby">
+      <div class="mode-box">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);font-weight:800;">
+          <span>MODES</span>
+          <span>מבוך • גביעים • בננות</span>
+        </div>
+        <div class="mode-card">
+          <div style="font-size:24px;">🌀</div>
+          <div>
+            <div style="font-weight:900;font-size:14px;">MAZE BRAWL</div>
+            <div style="font-size:11px;opacity:0.9;">מבוך מלא, בוטים ובננות מרפאות</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="center-stage">
+        <h1 class="glow-brand">fireXbottle</h1>
+        <div class="brawler-circle" id="center-emoji">🤖</div>
+        <div class="hero-panel">
+          <div style="font-size:clamp(17px,3vw,23px);font-weight:900;" id="center-title">
+            LVL 1 • TITAN OVERLORD • CYBER TITAN
+          </div>
+          <div id="center-vip" style="display:none;margin:5px 0;font-size:11px;font-weight:800;color:#fde68a;">
+            👑 VIP PASS פעיל
+          </div>
+          <div style="font-size:12px;color:var(--cyan);font-weight:800;margin-top:4px;" id="center-sub">
+            דרגת גביעים: ניאון רוקי • בוטים רמה 1
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-bar">
+        <button class="battle-btn" id="btn-battle">⚔️ BATTLE!</button>
+        <div class="dock-group">
+          <button class="dock-btn trophies" id="btn-open-trophies">🏆 גביעים</button>
+          <button class="dock-btn brawlers" id="btn-open-brawlers">⚡ BRAWLERS</button>
+          <button class="dock-btn shop" id="btn-open-shop">🛒 SHOP</button>
+          <button class="dock-btn pass" id="btn-open-pass">🎟️ BATTLE PASS (250)</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Matchmaking Screen -->
+    <div id="matchmaking-overlay">
+      <div class="radar-ring"></div>
+      <div style="font-size:22px;font-weight:900;" id="mm-title">מחפש שחקנים ובוטים למבוך...</div>
+      <div style="font-size:13px;color:var(--cyan);font-weight:800;" id="mm-sub">מכין זירת מבוך ובננות מרפאות</div>
+    </div>
+
+    <!-- Arena View -->
+    <section id="arena-view">
+      <div id="battle-hud">
+        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+          <span class="pill trophies">🏆 <span id="hud-trophies">0</span></span>
+          <span class="pill" id="hud-rank">דרגה: ניאון רוקי</span>
+          <span class="pill" id="hud-shield-badge" style="display:none;border-color:#00f5d4;color:#00f5d4;">🛡️ מגן פעיל</span>
+          <span class="pill" id="hud-freeze-badge" style="display:none;border-color:#38bdf8;color:#7dd3fc;">❄️ בוטים קפואים</span>
+          <div class="hp-bar"><div class="hp-fill" id="hud-hp-fill"></div></div>
+          <span style="font-size:11px;font-weight:800;" id="hud-hp-text">130/130</span>
+        </div>
+        <button class="ctrl-btn" id="btn-quit-battle">🏠 ללובי</button>
+      </div>
+      <canvas id="arena-canvas"></canvas>
+    </section>
+
+    <!-- Dual Joysticks: LEFT = MOVE, RIGHT = AIM/SHOOT + 4 One-Time Match Powers -->
+    <div id="controls-layer">
+      <div class="joy-base" id="move-joy">
+        <span class="joy-label">תנועה</span>
+        <div class="joy-knob" id="move-knob"></div>
+      </div>
+
+      <div id="powers-dock">
+        <button class="power-btn" id="pwr-dash" title="דאש חמקמק (פעם אחת במשחק)">
+          <span>⚡ דאש</span>
+          <span style="font-size:9px;color:#fde68a;">1/משחק</span>
+        </button>
+        <button class="power-btn" id="pwr-shield" title="מגן פלזמה (פעם אחת במשחק)">
+          <span>🛡️ מגן</span>
+          <span style="font-size:9px;color:#00f5d4;">1/משחק</span>
+        </button>
+        <button class="power-btn" id="pwr-nova" title="מטחי פולס (פעם אחת במשחק)">
+          <span>💥 פולס</span>
+          <span style="font-size:9px;color:#ff2a85;">1/משחק</span>
+        </button>
+        <button class="power-btn" id="pwr-freeze" title="הקפאת בוטים (פעם אחת במשחק)">
+          <span>❄️ הקפאה</span>
+          <span style="font-size:9px;color:#7dd3fc;">1/משחק</span>
+        </button>
+      </div>
+
+      <div class="joy-base" id="aim-joy">
+        <span class="joy-label">ירי וכיוון</span>
+        <div class="joy-knob" id="aim-knob"></div>
+      </div>
+    </div>
+
+    <!-- End Match Overlay -->
+    <div id="end-overlay">
+      <div class="end-card">
+        <div class="end-tag" id="end-tag" style="background:rgba(244,63,94,0.2);color:#fda4af;">DEFEAT</div>
+        <h2 style="margin:0 0 6px;font-size:26px;" id="end-heading">הקרב הסתיים</h2>
+        <p style="margin:0;color:var(--muted);font-size:14px;" id="end-desc">הלוחם הוכרע במבוך.</p>
+        <div class="end-actions">
+          <button class="end-lobby" id="end-go-lobby">ללובי</button>
+          <button class="end-again" id="end-play-again">⚔️ שחק שוב</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trophies Modal -->
+  <div class="modal" id="modal-trophies">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2 style="margin:0;font-size:21px;">🏆 גביעים ודרגות (כל 1,000 גביעים)</h2>
+        <button class="close-btn" data-close="modal-trophies">סגור ✕</button>
+      </div>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:13px;">
+        כל <strong>1,000 גביעים</strong> נפתחת דרגה חדשה עם שם אחר והבוטים משתפרים. הפסד מוריד <strong>10 גביעים</strong> (ללא ירידה מתחת ל-0).
+      </p>
+      <div class="pill trophies" style="margin-bottom:10px;">
+        גביעים: <strong id="t-modal-count">0</strong> | דרגה נוכחית: <strong id="t-modal-rank">ניאון רוקי</strong>
+      </div>
+      <div class="grid-2" id="t-modal-grid"></div>
+    </div>
+  </div>
+
+  <!-- Battle Pass Modal -->
+  <div class="modal" id="modal-pass">
+    <div class="modal-box">
+      <div class="modal-top">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="close-btn" data-close="modal-pass">סגור ✕</button>
+          <span class="pill coins" id="pass-vip-status">👑 VIP PASS</span>
+        </div>
+        <div style="font-size:13px;font-weight:900;">
+          <span id="pass-range-readout">שלבים 1–5</span> • <span style="color:var(--gold);">SEASON 57 • 250 TIERS (הכול פתוח)</span>
+        </div>
+      </div>
+
+      <div class="pass-banner">
+        <div>
+          <strong style="color:var(--gold);">👑 אזור VIP PASS</strong>
+          <div style="font-size:12px;color:var(--muted);">כל השלבים פתוחים ואפשר לזוז לכל שלב בקלות (כולל 6 וכל הדרך עד 250).</div>
+        </div>
+        <button class="act-btn" id="pass-toggle-vip-btn">הפעל / קנה VIP</button>
+      </div>
+
+      <div class="pass-nav-bar">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="ctrl-btn" id="pass-prev-btn">◀ אחורה</button>
+          <button class="ctrl-btn" id="pass-next-btn">קדימה ▶</button>
+        </div>
+        <div class="range-tabs" id="pass-range-tabs"></div>
+      </div>
+
+      <div class="pass-track-row" id="pass-track-grid"></div>
+    </div>
+  </div>
+
+  <!-- Brawlers Modal -->
+  <div class="modal" id="modal-brawlers">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2 style="margin:0;font-size:21px;">⚡ BRAWLERS</h2>
+        <button class="close-btn" data-close="modal-brawlers">סגור ✕</button>
+      </div>
+      <div class="grid-2" id="brawlers-grid"></div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div class="modal" id="modal-shop">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h2 style="margin:0;font-size:21px;">🛒 SHOP • קודים והצעות</h2>
+        <button class="close-btn" data-close="modal-shop">סגור ✕</button>
+      </div>
+
+      <div class="code-box">
+        <strong style="font-size:13px;color:var(--cyan);">🎁 קוד מתנה / יהלומים:</strong>
+        <input type="text" id="promo-code-input" class="code-input" placeholder="הקלד קוד (למשל COMMUNITY2026 או VIPFREE)..." />
+        <button class="act-btn" id="redeem-code-btn" style="background:linear-gradient(135deg,#00f5d4,#3b82f6);color:#04121c;">ממש קוד</button>
+      </div>
+      <div class="code-hint">
+        קודים זמינים לפרסום לקהילה: <strong>COMMUNITY2026</strong> • <strong>VIPFREE</strong> • <strong>FREEZEPRO</strong> • <strong>FIREX2026</strong> • <strong>GEMS500</strong> • <strong>COINS1000</strong> • <strong>MAZE100</strong>
+      </div>
+
+      <div class="offer-filters">
+        <button class="range-btn active" data-filter="all">הכול (52)</button>
+        <button class="range-btn" data-filter="coins">כסף משחק (🪙)</button>
+        <button class="range-btn" data-filter="gems">יהלומים (💎)</button>
+        <button class="range-btn" data-filter="real">כסף אמיתי (₪/$)</button>
+      </div>
+
+      <div class="grid-2" id="shop-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'fireXbottle_full_v5';
+
+      const RANK_TIERS = [
+        'ניאון רוקי',
+        'להבת רחוב',
+        'סייבר סטרייקר',
+        'אלוף הפלזמה',
+        'לוחם האנרגיה',
+        'טיטאן הארנה',
+        'קיסר הניאון',
+        'אגדת הגלקסיה',
+        'שליט הכאוס',
+        'אלוף fireXbottle'
+      ];
+
+      function getRank(trophies) {
+        const idx = Math.floor(Math.max(0, trophies) / 1000);
+        return {
+          idx,
+          tier: idx + 1,
+          name: RANK_TIERS[idx] || `דרגה אגדית #${idx + 1}`
+        };
+      }
+
+      const BRAWLERS = [
+        { id: 'titan', name: 'CYBER TITAN', emoji: '🤖', color: '#00f5d4', accent: '#38bdf8', price: 0, hp: 130, speed: 225 },
+        { id: 'blaze', name: 'INFERNO BLAZE', emoji: '🔥', color: '#ff2a85', accent: '#ffb703', price: 150, hp: 140, speed: 238 },
+        { id: 'volt', name: 'VOLT VIPER', emoji: '⚡', color: '#a855f7', accent: '#00f5d4', price: 250, hp: 135, speed: 255 },
+        { id: 'solar', name: 'SOLAR KING', emoji: '👑', color: '#ffb703', accent: '#fb5607', price: 400, hp: 160, speed: 245 }
+      ];
+
+      // Custom codes you can share with players
+      const PROMO_CODES = {
+        COMMUNITY2026: { gems: 750, coins: 2500, trophies: 150, label: '+750 💎, +2,500 🪙, +150 🏆' },
+        VIPFREE: { gems: 250, coins: 1500, trophies: 0, grantVip: true, label: 'VIP PASS +250 💎 +1,500 🪙' },
+        FREEZEPRO: { gems: 400, coins: 1200, trophies: 200, label: '+400 💎, +1,200 🪙, +200 🏆' },
+        FIREX2026: { gems: 300, coins: 1000, trophies: 50, label: '+300 💎, +1,000 🪙, +50 🏆' },
+        GEMS500: { gems: 500, coins: 0, trophies: 0, label: '+500 💎' },
+        COINS1000: { gems: 0, coins: 1000, trophies: 0, label: '+1,000 🪙' },
+        MAZE100: { gems: 150, coins: 500, trophies: 100, label: '+150 💎, +500 🪙, +100 🏆' }
+      };
+
+      function buildShopOffers() {
+        const list = [
+          {
+            id: 'vip_pass_main',
+            kind: 'gems',
+            title: '👑 VIP PASS',
+            desc: 'פותח את שורת ה-VIP בבאטל פאס ומוסיף בונוס ניצחון (ללא כפילויות).',
+            costGems: 200,
+            rewardGems: 0,
+            rewardCoins: 0,
+            grantsVip: true
+          },
+          {
+            id: 'convert_coins_gems',
+            kind: 'coins',
+            title: '💎 המרת מטבעות ליהלומים',
+            desc: 'המר 500 מטבעות לקבלת 120 יהלומים.',
+            costCoins: 500,
+            rewardGems: 120,
+            rewardCoins: 0
+          }
+        ];
+
+        for (let i = 1; i <= 50; i++) {
+          if (i % 3 === 1) {
+            const costGems = 30 + i * 5;
+            const rewardCoins = 450 + i * 120;
+            list.push({
+              id: `offer_${i}`,
+              kind: 'coins',
+              title: `🪙 חבילת מטבעות #${i}`,
+              desc: `קבל +${rewardCoins.toLocaleString()} מטבעות לקניית שדרוגים והצעות.`,
+              costGems,
+              rewardCoins,
+              rewardGems: 0
+            });
+          } else if (i % 3 === 2) {
+            const costCoins = 400 + i * 90;
+            const rewardGems = 65 + i * 15;
+            list.push({
+              id: `offer_${i}`,
+              kind: 'gems',
+              title: `💎 חבילת יהלומים #${i}`,
+              desc: `קבל +${rewardGems.toLocaleString()} יהלומים ללוחמים וקודים.`,
+              costCoins,
+              rewardGems,
+              rewardCoins: 0
+            });
+          } else {
+            const priceIls = (5 + (i % 10) * 4).toFixed(2);
+            const rewardGems = 250 + i * 35;
+            const rewardCoins = 1200 + i * 150;
+            list.push({
+              id: `offer_${i}`,
+              kind: 'real',
+              title: `💳 חבילת תומך #${i} (₪${priceIls})`,
+              desc: `סימולציית רכישה בכסף אמיתי: מוסיף +${rewardGems} 💎 ו-+${rewardCoins} 🪙 במכשיר.`,
+              realPriceIls: priceIls,
+              rewardGems,
+              rewardCoins
+            });
+          }
+        }
+        return list;
+      }
+
+      const SHOP_OFFERS = buildShopOffers();
+
+      const defaultState = () => ({
+        trophies: 0,
+        gems: 25088,
+        coins: 64915,
+        passXp: 0,
+        passOffset: 1,
+        claimedVip: [],
+        claimedStd: [],
+        redeemedCodes: [],
+        ownedBrawlers: ['titan'],
+        selectedBrawler: 'titan',
+        hasVip: true,
+        grooveOn: true,
+        joyPref: 'on',
+        shopFilter: 'all'
+      });
+
+      function loadState() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (!raw) return defaultState();
+          const owned = Array.from(new Set(Array.isArray(raw.ownedBrawlers) ? raw.ownedBrawlers : ['titan']));
+          if (!owned.includes('titan')) owned.unshift('titan');
+          return {
+            trophies: Math.max(0, Math.floor(Number(raw.trophies) || 0)),
+            gems: Math.max(0, Math.floor(Number(raw.gems) || 0)),
+            coins: Math.max(0, Math.floor(Number(raw.coins) || 0)),
+            passXp: Math.max(0, Math.floor(Number(raw.passXp) || 0)),
+            passOffset: Math.min(246, Math.max(1, Math.floor(Number(raw.passOffset) || 1))),
+            claimedVip: Array.from(new Set(Array.isArray(raw.claimedVip) ? raw.claimedVip : [])),
+            claimedStd: Array.from(new Set(Array.isArray(raw.claimedStd) ? raw.claimedStd : [])),
+            redeemedCodes: Array.from(new Set(Array.isArray(raw.redeemedCodes) ? raw.redeemedCodes : [])),
+            ownedBrawlers: owned,
+            selectedBrawler: owned.includes(raw.selectedBrawler) ? raw.selectedBrawler : 'titan',
+            hasVip: Boolean(raw.hasVip),
+            grooveOn: raw.grooveOn !== false,
+            joyPref: ['on', 'off'].includes(raw.joyPref) ? raw.joyPref : 'on',
+            shopFilter: ['all', 'coins', 'gems', 'real'].includes(raw.shopFilter) ? raw.shopFilter : 'all'
+          };
+        } catch {
+          return defaultState();
+        }
+      }
+
+      let state = loadState();
+      function saveState() {
+        state.hasVip = Boolean(state.hasVip);
+        state.trophies = Math.max(0, Math.floor(state.trophies));
+        state.gems = Math.max(0, Math.floor(state.gems));
+        state.coins = Math.max(0, Math.floor(state.coins));
+        state.passOffset = Math.min(246, Math.max(1, Math.floor(state.passOffset || 1)));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        updateUI();
+      }
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+      }
+
+      let audioCtx = null;
+      function playSound(freq, type = 'triangle', dur = 0.1, vol = 0.05) {
+        if (!state.grooveOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch {}
+      }
+
+      function updateUI() {
+        const rank = getRank(state.trophies);
+        const brawler = BRAWLERS.find(b => b.id === state.selectedBrawler) || BRAWLERS[0];
+
+        document.getElementById('top-pass-label').textContent = `${state.passXp}/1000 (T250)`;
+        document.getElementById('top-gems').textContent = state.gems.toLocaleString();
+        document.getElementById('top-coins').textContent = state.coins.toLocaleString();
+        document.getElementById('top-trophies').textContent = state.trophies.toLocaleString();
+
+        const grooveBtn = document.getElementById('btn-groove');
+        grooveBtn.classList.toggle('active', state.grooveOn);
+        grooveBtn.textContent = state.grooveOn ? 'ARCADE GROOVE ♫' : 'GROOVE OFF 🔇';
+
+        document.getElementById('center-emoji').textContent = brawler.emoji;
+        document.getElementById('center-title').textContent = `LVL ${rank.tier} • TITAN OVERLORD • ${brawler.name}`;
+        document.getElementById('center-vip').style.display = state.hasVip ? 'block' : 'none';
+        document.getElementById('center-sub').textContent =
+          `דרגת גביעים: ${rank.name} • בוטים רמה ${rank.tier} • מבוך ובננות`;
+
+        document.getElementById('hud-trophies').textContent = state.trophies;
+        document.getElementById('hud-rank').textContent = `דרגה: ${rank.name} (R${rank.tier})`;
+
+        const controlsLayer = document.getElementById('controls-layer');
+        controlsLayer.classList.toggle('active', inMatch && !matchEnded && state.joyPref === 'on');
+
+        renderTrophiesModal();
+        renderPassModal();
+        renderBrawlersModal();
+        renderShopModal();
+      }
+
+      function renderTrophiesModal() {
+        const cur = getRank(state.trophies);
+        document.getElementById('t-modal-count').textContent = state.trophies;
+        document.getElementById('t-modal-rank').textContent = `${cur.name} (דרגה ${cur.tier})`;
+        const grid = document.getElementById('t-modal-grid');
+        grid.innerHTML = '';
+        RANK_TIERS.forEach((name, i) => {
+          const minT = i * 1000;
+          const maxT = (i + 1) * 1000 - 1;
+          const isCur = cur.idx === i;
+          const unlocked = state.trophies >= minT;
+          const card = document.createElement('div');
+          card.className = 'card-item';
+          if (isCur) card.style.borderColor = 'var(--gold)';
+          card.innerHTML = `
+            <div style="font-size:11px;color:var(--gold);font-weight:800;">דרגה ${i + 1} • ${minT.toLocaleString()}–${maxT.toLocaleString()} 🏆</div>
+            <div style="font-size:16px;font-weight:900;">${name}</div>
+            <div style="font-size:12px;color:var(--muted);">בוטים רמה ${i + 1} • ${unlocked ? 'פתוח ✓' : `נפתח ב-${minT} גביעים`}</div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      function renderPassModal() {
+        const start = state.passOffset;
+        const end = Math.min(250, start + 4);
+        document.getElementById('pass-range-readout').textContent = `שלבים ${start}–${end}`;
+        document.getElementById('pass-vip-status').textContent = state.hasVip ? '👑 VIP PASS • פעיל' : '🔒 VIP PASS • כבוי';
+
+        const vipBtn = document.getElementById('pass-toggle-vip-btn');
+        if (state.hasVip) {
+          vipBtn.textContent = '👑 VIP פעיל';
+          vipBtn.disabled = true;
+          vipBtn.classList.add('done');
+        } else {
+          vipBtn.textContent = 'הפעל VIP (200 💎)';
+          vipBtn.disabled = state.gems < 200;
+          vipBtn.classList.remove('done');
+        }
+
+        const quickStarts = [1, 6, 11, 51, 101, 151, 201, 246];
+        const tabsEl = document.getElementById('pass-range-tabs');
+        tabsEl.innerHTML = '';
+        quickStarts.forEach(s => {
+          const e = Math.min(250, s + 4);
+          const btn = document.createElement('button');
+          btn.className = `range-btn ${state.passOffset === s ? 'active' : ''}`;
+          btn.textContent = `${s}–${e}`;
+          btn.addEventListener('click', () => {
+            state.passOffset = s;
+            saveState();
+          });
+          tabsEl.appendChild(btn);
+        });
+
+        const trackEl = document.getElementById('pass-track-grid');
+        trackEl.innerHTML = '';
+        for (let t = end; t >= start; t--) {
+          const vipCoins = 200 + t * 15;
+          const stdCoins = 120 + t * 10;
+          const stdGems = t % 3 === 0 ? 15 : 8;
+          const vipClaimed = state.claimedVip.includes(t);
+          const stdClaimed = state.claimedStd.includes(t);
+
+          const col = document.createElement('div');
+          col.className = 'pass-col';
+          col.innerHTML = `
+            <div class="vip-slot">
+              <div style="font-size:10px;font-weight:900;color:#fde68a;">VIP PASS</div>
+              <div style="font-size:14px;font-weight:900;margin:4px 0;">+${vipCoins} 🪙</div>
+              <button class="claim-btn vip-claim" ${!state.hasVip || vipClaimed ? 'disabled' : ''}>
+                ${vipClaimed ? '✓ נאסף' : !state.hasVip ? 'דורש VIP' : 'GET'}
+              </button>
+            </div>
+            <div class="tier-badge">${t}</div>
+            <div class="std-slot">
+              <div style="font-size:10px;font-weight:900;color:#bae6fd;">STANDARD</div>
+              <div style="font-size:13px;font-weight:900;margin:4px 0;">+${stdCoins} 🪙 +${stdGems} 💎</div>
+              <button class="claim-btn std-claim" ${stdClaimed ? 'disabled' : ''}>
+                ${stdClaimed ? '✓ נאסף' : 'GET'}
+              </button>
+            </div>
+          `;
+          col.querySelector('.vip-claim').addEventListener('click', () => {
+            if (!state.hasVip || vipClaimed) return;
+            state.claimedVip.push(t);
+            state.coins += vipCoins;
+            playSound(740, 'triangle', 0.14);
+            saveState();
+            toast(`אספת פרס VIP שלב ${t}!`);
+          });
+          col.querySelector('.std-claim').addEventListener('click', () => {
+            if (stdClaimed) return;
+            state.claimedStd.push(t);
+            state.coins += stdCoins;
+            state.gems += stdGems;
+            playSound(660, 'sine', 0.14);
+            saveState();
+            toast(`אספת פרס שלב ${t}!`);
+          });
+          trackEl.appendChild(col);
+        }
+      }
+
+      function renderBrawlersModal() {
+        const grid = document.getElementById('brawlers-grid');
+        grid.innerHTML = '';
+        BRAWLERS.forEach(b => {
+          const owned = state.ownedBrawlers.includes(b.id);
+          const active = state.selectedBrawler === b.id;
+          const card = document.createElement('div');
+          card.className = 'card-item';
+          card.innerHTML = `
+            <div style="font-size:16px;font-weight:900;">${b.emoji} ${b.name}</div>
+            <div style="font-size:12px;color:var(--muted);">חיים: ${b.hp} • מהירות: ${b.speed}</div>
+            <button class="act-btn ${active ? 'done' : ''}" ${!owned && state.gems < b.price ? 'disabled' : ''}>
+              ${active ? 'נבחר ✓' : owned ? 'בחר' : `קנה (${b.price} 💎)`}
+            </button>
+          `;
+          card.querySelector('button').addEventListener('click', () => {
+            if (owned) {
+              state.selectedBrawler = b.id;
+              saveState();
+              toast(`${b.name} נבחר!`);
+            } else if (state.gems >= b.price) {
+              state.gems -= b.price;
+              state.ownedBrawlers.push(b.id);
+              state.selectedBrawler = b.id;
+              saveState();
+              toast(`פתחת את ${b.name}!`);
+            }
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderShopModal() {
+        document.querySelectorAll('.offer-filters .range-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-filter') === state.shopFilter);
+        });
+
+        const filtered = SHOP_OFFERS.filter(o => state.shopFilter === 'all' || o.kind === state.shopFilter);
+        const grid = document.getElementById('shop-grid');
+        grid.innerHTML = '';
+
+        filtered.forEach(offer => {
+          const isVipOffer = Boolean(offer.grantsVip);
+          const alreadyVip = isVipOffer && state.hasVip;
+          const canAfford =
+            alreadyVip ? false :
+            offer.kind === 'real' ? true :
+            offer.costGems ? state.gems >= offer.costGems :
+            offer.costCoins ? state.coins >= offer.costCoins : true;
+
+          let btnLabel = 'קנה';
+          if (alreadyVip) btnLabel = 'VIP פעיל ✓';
+          else if (offer.kind === 'real') btnLabel = `קנה ב-₪${offer.realPriceIls} (סימולציה)`;
+          else if (offer.costGems) btnLabel = `קנה (${offer.costGems} 💎)`;
+          else if (offer.costCoins) btnLabel = `קנה (${offer.costCoins} 🪙)`;
+
+          const card = document.createElement('div');
+          card.className = 'card-item';
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <strong style="font-size:15px;">${offer.title}</strong>
+              ${offer.kind === 'real' ? '<span class="real-badge">כסף אמיתי / סימולציה</span>' : ''}
+            </div>
+            <div style="font-size:12px;color:var(--muted);">${offer.desc}</div>
+            <button class="act-btn ${alreadyVip ? 'done' : ''}" ${!canAfford ? 'disabled' : ''}>${btnLabel}</button>
+          `;
+
+          card.querySelector('button').addEventListener('click', () => {
+            if (alreadyVip) return toast('כבר יש לך VIP!');
+            if (offer.costGems && state.gems < offer.costGems) return toast('אין מספיק יהלומים!');
+            if (offer.costCoins && state.coins < offer.costCoins) return toast('אין מספיק מטבעות!');
+
+            if (offer.costGems) state.gems -= offer.costGems;
+            if (offer.costCoins) state.coins -= offer.costCoins;
+            if (offer.rewardGems) state.gems += offer.rewardGems;
+            if (offer.rewardCoins) state.coins += offer.rewardCoins;
+            if (isVipOffer) state.hasVip = true;
+
+            playSound(760, 'triangle', 0.14);
+            saveState();
+            toast(`הצעה בוצעה: ${offer.title}`);
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      document.getElementById('redeem-code-btn').addEventListener('click', () => {
+        const inp = document.getElementById('promo-code-input');
+        const code = inp.value.trim().toUpperCase();
+        if (!code) return toast('הקלד קוד קודם.');
+        if (state.redeemedCodes.includes(code)) return toast('כבר מימשת את הקוד הזה!');
+
+        const reward = PROMO_CODES[code];
+        if (!reward) return toast('קוד לא מוכר. נסה למשל COMMUNITY2026 או VIPFREE.');
+
+        state.redeemedCodes.push(code);
+        state.gems += reward.gems || 0;
+        state.coins += reward.coins || 0;
+        state.trophies += reward.trophies || 0;
+        if (reward.grantVip) state.hasVip = true;
+        inp.value = '';
+        playSound(880, 'triangle', 0.18);
+        saveState();
+        toast(`🎉 קוד מומש! ${reward.label}`);
+      });
+
+      // Maze & Combat Engine
+      const lobbyEl = document.getElementById('lobby');
+      const mmOverlay = document.getElementById('matchmaking-overlay');
+      const arenaView = document.getElementById('arena-view');
+      const endOverlay = document.getElementById('end-overlay');
+      const canvas = document.getElementById('arena-canvas');
+      const ctx = canvas.getContext('2d');
+
+      let width = 0, height = 0;
+      let walls = [];
+      let inMatch = false;
+      let matchEnded = false;
+      let player = null;
+      let bots = [];
+      let bullets = [];
+      let bananas = [];
+      let floats = [];
+      let bananaTimer = 2.5;
+      let freezeTimer = 0;
+      let showAimLine = false;
+      let powersUsed = { dash: false, shield: false, nova: false, freeze: false };
+
+      function resizeArena() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = canvas.clientWidth || window.innerWidth;
+        height = canvas.clientHeight || (window.innerHeight - 40);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', () => {
+        if (!arenaView.classList.contains('active')) return;
+        resizeArena();
+        buildMaze();
+      });
+
+      function buildMaze() {
+        walls = [];
+        const w = Math.max(360, width);
+        const h = Math.max(240, height);
+        const t = 14;
+        walls.push({ x: 0, y: 0, w, h: t });
+        walls.push({ x: 0, y: h - t, w, h: t });
+        walls.push({ x: 0, y: 0, w: t, h });
+        walls.push({ x: w - t, y: 0, w: t, h });
+
+        const cols = [0.24, 0.48, 0.72];
+        const rows = [0.3, 0.65];
+
+        cols.forEach((cx, ci) => {
+          const x = w * cx;
+          const barH = h * 0.2;
+          if (ci % 2 === 0) {
+            walls.push({ x, y: h * 0.12, w: 14, h: barH });
+            walls.push({ x, y: h * 0.62, w: 14, h: barH });
+          } else {
+            walls.push({ x, y: h * 0.36, w: 14, h: barH * 1.15 });
+          }
+        });
+
+        rows.forEach((ry, ri) => {
+          const y = h * ry;
+          const barW = w * 0.14;
+          walls.push({ x: w * (0.16 + ri * 0.36), y, w: barW, h: 14 });
+        });
+      }
+
+      function circleHitsWall(x, y, r) {
+        for (const wl of walls) {
+          const cx = Math.max(wl.x, Math.min(x, wl.x + wl.w));
+          const cy = Math.max(wl.y, Math.min(y, wl.y + wl.h));
+          const dx = x - cx;
+          const dy = y - cy;
+          if (dx * dx + dy * dy < r * r) return true;
+        }
+        return false;
+      }
+
+      function computeAimEndpoint(ox, oy, angle, maxDist = 280) {
+        const step = 6;
+        let dist = 0;
+        let px = ox;
+        let py = oy;
+        while (dist < maxDist) {
+          dist += step;
+          const nx = ox + Math.cos(angle) * dist;
+          const ny = oy + Math.sin(angle) * dist;
+          if (circleHitsWall(nx, ny, 4)) break;
+          px = nx;
+          py = ny;
+        }
+        return { x: px, y: py };
+      }
+
+      function moveWithWalls(unit, dx, dy) {
+        const nx = unit.x + dx;
+        if (!circleHitsWall(nx, unit.y, unit.r)) unit.x = nx;
+        const ny = unit.y + dy;
+        if (!circleHitsWall(unit.x, ny, unit.r)) unit.y = ny;
+      }
+
+      function findOpenSpot(preferredX, preferredY) {
+        if (!circleHitsWall(preferredX, preferredY, 24)) return { x: preferredX, y: preferredY };
+        for (let attempt = 0; attempt < 40; attempt++) {
+          const rx = 50 + Math.random() * Math.max(100, width - 100);
+          const ry = 50 + Math.random() * Math.max(100, height - 100);
+          if (!circleHitsWall(rx, ry, 24)) return { x: rx, y: ry };
+        }
+        return { x: width * 0.5, y: height * 0.5 };
+      }
+
+      function beginMatchmaking() {
+        const rank = getRank(state.trophies);
+        endOverlay.classList.remove('open');
+        document.getElementById('mm-title').textContent = 'מחפש שחקנים ובוטים למבוך...';
+        document.getElementById('mm-sub').textContent = `דרגה: ${rank.name} • בוטים רמה ${rank.tier}`;
+        mmOverlay.classList.add('open');
+
+        setTimeout(() => {
+          mmOverlay.classList.remove('open');
+          launchArena();
+        }, 1000);
+      }
+
+      function launchArena() {
+        const brawler = BRAWLERS.find(b => b.id === state.selectedBrawler) || BRAWLERS[0];
+        const rank = getRank(state.trophies);
+
+        lobbyEl.classList.add('hidden');
+        arenaView.classList.add('active');
+        resizeArena();
+        buildMaze();
+
+        inMatch = true;
+        matchEnded = false;
+        bullets = [];
+        bananas = [];
+        floats = [];
+        bananaTimer = 2.0;
+        freezeTimer = 0;
+        showAimLine = false;
+        powersUsed = { dash: false, shield: false, nova: false, freeze: false };
+        document.getElementById('pwr-dash').classList.remove('used');
+        document.getElementById('pwr-shield').classList.remove('used');
+        document.getElementById('pwr-nova').classList.remove('used');
+        document.getElementById('pwr-freeze').classList.remove('used');
+        document.getElementById('hud-shield-badge').style.display = 'none';
+        document.getElementById('hud-freeze-badge').style.display = 'none';
+
+        const pSpot = findOpenSpot(width * 0.14, height * 0.5);
+        player = {
+          x: pSpot.x,
+          y: pSpot.y,
+          r: 18,
+          hp: brawler.hp,
+          maxHp: brawler.hp,
+          speed: brawler.speed,
+          angle: 0,
+          cd: 0,
+          dashT: 0,
+          shieldT: 0,
+          color: brawler.color,
+          accent: brawler.accent,
+          isBot: false
+        };
+
+        const tier = rank.tier;
+        const count = Math.min(4, 2 + Math.floor((tier - 1) / 2));
+        bots = [];
+        for (let i = 0; i < count; i++) {
+          const bSpot = findOpenSpot(width * 0.86, height * (0.24 + i * 0.22));
+          bots.push({
+            x: bSpot.x,
+            y: bSpot.y,
+            r: 18,
+            hp: 85 + (tier - 1) * 20,
+            maxHp: 85 + (tier - 1) * 20,
+            speed: Math.min(295, 148 + (tier - 1) * 20),
+            fireRate: Math.max(0.36, 0.98 - (tier - 1) * 0.08),
+            dmg: 10 + (tier - 1) * 3,
+            angle: Math.PI,
+            cd: 0.5 + i * 0.3,
+            aiT: 0.6 + i * 0.25,
+            strafe: i % 2 === 0 ? 1 : -1,
+            color: '#ff595e',
+            accent: '#ffb703',
+            isBot: true,
+            tier
+          });
+        }
+
+        spawnBanana();
+        spawnBanana();
+        updateUI();
+      }
+
+      document.getElementById('pwr-dash').addEventListener('click', () => {
+        if (!inMatch || matchEnded || powersUsed.dash || !player) return;
+        powersUsed.dash = true;
+        document.getElementById('pwr-dash').classList.add('used');
+        player.dashT = 0.28;
+        spawnFloat(player.x, player.y - 26, '⚡ דאש על-קולי!', '#fde68a');
+        playSound(520, 'sawtooth', 0.14, 0.06);
+      });
+
+      document.getElementById('pwr-shield').addEventListener('click', () => {
+        if (!inMatch || matchEnded || powersUsed.shield || !player) return;
+        powersUsed.shield = true;
+        document.getElementById('pwr-shield').classList.add('used');
+        player.shieldT = 4.5;
+        document.getElementById('hud-shield-badge').style.display = 'inline-flex';
+        spawnFloat(player.x, player.y - 26, '🛡️ מגן פלזמה!', '#00f5d4');
+        playSound(740, 'sine', 0.16, 0.06);
+      });
+
+      document.getElementById('pwr-nova').addEventListener('click', () => {
+        if (!inMatch || matchEnded || powersUsed.nova || !player) return;
+        powersUsed.nova = true;
+        document.getElementById('pwr-nova').classList.add('used');
+        for (let a = -0.45; a <= 0.45; a += 0.3) {
+          const ang = player.angle + a;
+          bullets.push({
+            isBot: false,
+            x: player.x + Math.cos(ang) * (player.r + 8),
+            y: player.y + Math.sin(ang) * (player.r + 8),
+            vx: Math.cos(ang) * 560,
+            vy: Math.sin(ang) * 560,
+            r: 7.5,
+            dmg: 32,
+            life: 1.4,
+            color: '#ff2a85'
+          });
+        }
+        spawnFloat(player.x, player.y - 26, '💥 פולס כפול!', '#ff2a85');
+        playSound(880, 'square', 0.15, 0.06);
+      });
+
+      document.getElementById('pwr-freeze').addEventListener('click', () => {
+        if (!inMatch || matchEnded || powersUsed.freeze || !player) return;
+        powersUsed.freeze = true;
+        document.getElementById('pwr-freeze').classList.add('used');
+        freezeTimer = 3.8;
+        document.getElementById('hud-freeze-badge').style.display = 'inline-flex';
+        spawnFloat(player.x, player.y - 26, '❄️ הבוטים הוקפאו!', '#7dd3fc');
+        playSound(960, 'sine', 0.2, 0.06);
+      });
+
+      function shoot(u) {
+        if (!u || u.cd > 0) return;
+        u.cd = u.isBot ? u.fireRate : 0.22;
+        const spd = u.isBot ? 400 + (u.tier - 1) * 28 : 540;
+        const dmg = u.isBot ? u.dmg : 25;
+        bullets.push({
+          isBot: u.isBot,
+          x: u.x + Math.cos(u.angle) * (u.r + 8),
+          y: u.y + Math.sin(u.angle) * (u.r + 8),
+          vx: Math.cos(u.angle) * spd,
+          vy: Math.sin(u.angle) * spd,
+          r: 6,
+          dmg,
+          life: 1.35,
+          color: u.isBot ? '#ff595e' : u.accent
+        });
+        if (!u.isBot) playSound(620, 'square', 0.06, 0.04);
+      }
+
+      function showEndScreen(won) {
+        if (matchEnded) return;
+        matchEnded = true;
+        inMatch = false;
+        showAimLine = false;
+        document.getElementById('controls-layer').classList.remove('active');
+
+        const tag = document.getElementById('end-tag');
+        const heading = document.getElementById('end-heading');
+        const desc = document.getElementById('end-desc');
+
+        if (won) {
+          state.trophies += 35;
+          state.gems += state.hasVip ? 25 : 15;
+          state.coins += state.hasVip ? 160 : 100;
+          state.passXp += state.hasVip ? 500 : 250;
+          if (state.passXp >= 1000) state.passXp -= 1000;
+          playSound(784, 'triangle', 0.2, 0.07);
+          saveState();
+          const r = getRank(state.trophies);
+          tag.textContent = 'VICTORY';
+          tag.style.background = 'rgba(34,197,94,0.2)';
+          tag.style.color = '#86efac';
+          heading.textContent = 'ניצחת במבוך!';
+          desc.textContent = `+35 גביעים (סה"כ ${state.trophies} 🏆) • דרגה: ${r.name}`;
+        } else {
+          const lost = Math.min(state.trophies, 10);
+          state.trophies = Math.max(0, state.trophies - 10);
+          state.coins += 25;
+          playSound(210, 'sawtooth', 0.22, 0.06);
+          saveState();
+          tag.textContent = 'DEFEAT';
+          tag.style.background = 'rgba(244,63,94,0.2)';
+          tag.style.color = '#fda4af';
+          heading.textContent = 'הקרב הסתיים';
+          desc.textContent = `הלוחם הוכרע במבוך. ירדו ${lost} גביעים (סה"כ ${state.trophies} 🏆).`;
+        }
+
+        endOverlay.classList.add('open');
+      }
+
+      const keys = {};
+      window.addEventListener('keydown', e => {
+        keys[e.key.toLowerCase()] = true;
+        if (inMatch && !matchEnded && e.code === 'Space') {
+          e.preventDefault();
+          shoot(player);
+        }
+      });
+      window.addEventListener('keyup', e => {
+        keys[e.key.toLowerCase()] = false;
+      });
+
+      canvas.addEventListener('pointerdown', e => {
+        if (!inMatch || matchEnded || !player || state.joyPref === 'on') return;
+        const rect = canvas.getBoundingClientRect();
+        player.angle = Math.atan2((e.clientY - rect.top) - player.y, (e.clientX - rect.left) - player.x);
+        shoot(player);
+      });
+
+      function bindJoystick(baseEl, knobEl, onMove, onRelease) {
+        let active = false;
+        function update(cx, cy) {
+          const r = baseEl.getBoundingClientRect();
+          const bx = r.left + r.width / 2;
+          const by = r.top + r.height / 2;
+          const maxR = r.width * 0.36;
+          let dx = cx - bx;
+          let dy = cy - by;
+          const d = Math.hypot(dx, dy);
+          if (d > maxR) {
+            dx = (dx / d) * maxR;
+            dy = (dy / d) * maxR;
+          }
+          knobEl.style.transform = `translate(${dx}px, ${dy}px)`;
+          onMove(d > 6 ? dx / maxR : 0, d > 6 ? dy / maxR : 0, d > 10);
+        }
+        baseEl.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          active = true;
+          baseEl.setPointerCapture(e.pointerId);
+          update(e.clientX, e.clientY);
+        });
+        baseEl.addEventListener('pointermove', e => {
+          if (active) update(e.clientX, e.clientY);
+        });
+        function end() {
+          active = false;
+          knobEl.style.transform = 'translate(0px, 0px)';
+          onRelease();
+        }
+        baseEl.addEventListener('pointerup', end);
+        baseEl.addEventListener('pointercancel', end);
+      }
+
+      let moveVec = { x: 0, y: 0 };
+      let aimVec = { x: 0, y: 0, firing: false };
+
+      bindJoystick(
+        document.getElementById('move-joy'),
+        document.getElementById('move-knob'),
+        (x, y) => { moveVec = { x, y }; },
+        () => { moveVec = { x: 0, y: 0 }; }
+      );
+
+      bindJoystick(
+        document.getElementById('aim-joy'),
+        document.getElementById('aim-knob'),
+        (x, y, firing) => {
+          aimVec = { x, y, firing };
+          const mag = Math.hypot(x, y);
+          showAimLine = mag > 0.14;
+          if (player && mag > 0.12) {
+            player.angle = Math.atan2(y, x);
+          }
+        },
+        () => {
+          aimVec = { x: 0, y: 0, firing: false };
+          showAimLine = false;
+        }
+      );
+
+      function spawnFloat(x, y, text, color) {
+        floats.push({ x, y, text, color, life: 1.0 });
+      }
+
+      function spawnBanana() {
+        if (bananas.length >= 4) return;
+        const spot = findOpenSpot(60 + Math.random() * Math.max(100, width - 120), 60 + Math.random() * Math.max(100, height - 120));
+        bananas.push({ x: spot.x, y: spot.y, r: 13, heal: 30, bob: Math.random() * Math.PI * 2 });
+      }
+
+      function stepArena(dt) {
+        if (!inMatch || matchEnded || !player) return;
+
+        let mx = 0, my = 0;
+        if (keys['w'] || keys['arrowup']) my -= 1;
+        if (keys['s'] || keys['arrowdown']) my += 1;
+        if (keys['a'] || keys['arrowleft']) mx -= 1;
+        if (keys['d'] || keys['arrowright']) mx += 1;
+        if (Math.hypot(moveVec.x, moveVec.y) > 0.05) {
+          mx = moveVec.x;
+          my = moveVec.y;
+        }
+        const mLen = Math.hypot(mx, my);
+        if (mLen > 0) {
+          mx /= mLen;
+          my /= mLen;
+          if (!aimVec.firing && Math.hypot(aimVec.x, aimVec.y) < 0.12) {
+            player.angle = Math.atan2(my, mx);
+          }
+        }
+
+        player.cd = Math.max(0, player.cd - dt);
+        player.dashT = Math.max(0, player.dashT - dt);
+        if (player.shieldT > 0) {
+          player.shieldT = Math.max(0, player.shieldT - dt);
+          if (player.shieldT === 0) {
+            document.getElementById('hud-shield-badge').style.display = 'none';
+          }
+        }
+
+        if (freezeTimer > 0) {
+          freezeTimer = Math.max(0, freezeTimer - dt);
+          if (freezeTimer === 0) {
+            document.getElementById('hud-freeze-badge').style.display = 'none';
+          }
+        }
+
+        const spd = player.speed * (player.dashT > 0 ? 2.3 : 1);
+        moveWithWalls(player, mx * spd * dt, my * spd * dt);
+
+        if (aimVec.firing) shoot(player);
+
+        bananaTimer -= dt;
+        if (bananaTimer <= 0) {
+          spawnBanana();
+          bananaTimer = 5.2;
+        }
+        for (let i = bananas.length - 1; i >= 0; i--) {
+          const b = bananas[i];
+          b.bob += dt * 4;
+          if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r) {
+            const prev = player.hp;
+            player.hp = Math.min(player.maxHp, player.hp + b.heal);
+            spawnFloat(player.x, player.y - 24, `🍌 +${Math.round(player.hp - prev)} HP`, '#ffe600');
+            playSound(720, 'sine', 0.12, 0.05);
+            bananas.splice(i, 1);
+          }
+        }
+
+        const botFactor = freezeTimer > 0 ? 0.12 : 1;
+        bots.forEach(bot => {
+          if (bot.hp <= 0) return;
+          bot.cd = Math.max(0, bot.cd - dt * botFactor);
+          bot.aiT -= dt * botFactor;
+          bot.angle = Math.atan2(player.y - bot.y, player.x - bot.x);
+
+          if (bot.aiT <= 0) {
+            bot.aiT = 0.8 + Math.random() * 0.6;
+            if (Math.random() < 0.5) bot.strafe *= -1;
+          }
+
+          let tx = player.x, ty = player.y;
+          if (bot.hp < bot.maxHp * 0.5 && bananas.length > 0) {
+            tx = bananas[0].x;
+            ty = bananas[0].y;
+          }
+          const dx = tx - bot.x;
+          const dy = ty - bot.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const vx = (dx / dist) * 0.75 + (-dy / dist) * 0.65 * bot.strafe;
+          const vy = (dy / dist) * 0.75 + (dx / dist) * 0.65 * bot.strafe;
+          const vMag = Math.hypot(vx, vy) || 1;
+          moveWithWalls(bot, (vx / vMag) * bot.speed * botFactor * dt, (vy / vMag) * bot.speed * botFactor * dt);
+
+          for (let i = bananas.length - 1; i >= 0; i--) {
+            if (Math.hypot(bot.x - bananas[i].x, bot.y - bananas[i].y) < bot.r + bananas[i].r) {
+              bot.hp = Math.min(bot.maxHp, bot.hp + bananas[i].heal);
+              bananas.splice(i, 1);
+            }
+          }
+
+          if (freezeTimer <= 0 && Math.hypot(player.x - bot.x, player.y - bot.y) < 420 + (bot.tier - 1) * 25 && bot.cd <= 0) {
+            shoot(bot);
+          }
+        });
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const bl = bullets[i];
+          bl.x += bl.vx * dt;
+          bl.y += bl.vy * dt;
+          bl.life -= dt;
+
+          if (bl.life <= 0 || circleHitsWall(bl.x, bl.y, bl.r)) {
+            bullets.splice(i, 1);
+            continue;
+          }
+
+          if (bl.isBot) {
+            if (Math.hypot(bl.x - player.x, bl.y - player.y) < bl.r + player.r) {
+              bullets.splice(i, 1);
+              if (player.shieldT > 0) {
+                spawnFloat(player.x, player.y - 24, '🛡️ נחסם', '#00f5d4');
+              } else {
+                player.hp = Math.max(0, player.hp - bl.dmg);
+                spawnFloat(player.x, player.y - 24, `-${bl.dmg}`, '#ff2a85');
+                if (player.hp <= 0) {
+                  showEndScreen(false);
+                  return;
+                }
+              }
+            }
+          } else {
+            let hit = false;
+            for (const bot of bots) {
+              if (bot.hp <= 0) continue;
+              if (Math.hypot(bl.x - bot.x, bl.y - bot.y) < bl.r + bot.r) {
+                bot.hp = Math.max(0, bot.hp - bl.dmg);
+                spawnFloat(bot.x, bot.y - 24, `-${bl.dmg}`, '#00f5d4');
+                hit = true;
+                break;
+              }
+            }
+            if (hit) bullets.splice(i, 1);
+          }
+        }
+
+        if (bots.every(b => b.hp <= 0)) {
+          showEndScreen(true);
+          return;
+        }
+
+        for (let i = floats.length - 1; i >= 0; i--) {
+          floats[i].y -= 32 * dt;
+          floats[i].life -= dt;
+          if (floats[i].life <= 0) floats.splice(i, 1);
+        }
+
+        document.getElementById('hud-hp-fill').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
+        document.getElementById('hud-hp-text').textContent = `${Math.ceil(player.hp)}/${player.maxHp}`;
+      }
+
+      function drawUnit(u) {
+        if (!u || u.hp <= 0) return;
+        ctx.save();
+        ctx.translate(u.x, u.y);
+
+        if (!u.isBot && u.shieldT > 0) {
+          ctx.beginPath();
+          ctx.arc(0, 0, u.r + 7, 0, Math.PI * 2);
+          ctx.strokeStyle = '#00f5d4';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+        }
+
+        if (u.isBot && freezeTimer > 0) {
+          ctx.beginPath();
+          ctx.arc(0, 0, u.r + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = '#7dd3fc';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        ctx.rotate(u.angle);
+        ctx.fillStyle = u.accent;
+        ctx.beginPath();
+        ctx.roundRect(u.r - 4, -4, 13, 8, 4);
+        ctx.fill();
+        ctx.rotate(-u.angle);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, u.r, 0, Math.PI * 2);
+        ctx.fillStyle = u.color;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#fff';
+        ctx.stroke();
+
+        const pct = Math.max(0, u.hp / u.maxHp);
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(-18, -u.r - 13, 36, 5);
+        ctx.fillStyle = u.isBot ? (freezeTimer > 0 ? '#7dd3fc' : '#ff595e') : '#00f5d4';
+        ctx.fillRect(-18, -u.r - 13, 36 * pct, 5);
+        ctx.restore();
+      }
+
+      function drawArena() {
+        ctx.clearRect(0, 0, width, height);
+        if (!inMatch) return;
+
+        walls.forEach(wl => {
+          ctx.fillStyle = 'rgba(76, 29, 149, 0.72)';
+          ctx.strokeStyle = 'rgba(0, 245, 212, 0.75)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(wl.x, wl.y, wl.w, wl.h, 5);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Aim line when moving right joystick
+        if (player && showAimLine) {
+          const startX = player.x + Math.cos(player.angle) * (player.r + 6);
+          const startY = player.y + Math.sin(player.angle) * (player.r + 6);
+          const endPt = computeAimEndpoint(startX, startY, player.angle, 290);
+          ctx.save();
+          ctx.setLineDash([7, 6]);
+          ctx.strokeStyle = 'rgba(255, 122, 182, 0.85)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(endPt.x, endPt.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(endPt.x, endPt.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#ff2a85';
+          ctx.fill();
+          ctx.restore();
+        }
+
+        bananas.forEach(b => {
+          const yOff = Math.sin(b.bob) * 4;
+          ctx.save();
+          ctx.translate(b.x, b.y + yOff);
+          ctx.rotate(-0.35);
+          ctx.beginPath();
+          ctx.arc(0, 0, 11, 0.25 * Math.PI, 1.35 * Math.PI);
+          ctx.lineWidth = 6.5;
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = '#ffe600';
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        bullets.forEach(bl => {
+          ctx.beginPath();
+          ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2);
+          ctx.fillStyle = bl.color;
+          ctx.fill();
+        });
+
+        bots.forEach(drawUnit);
+        drawUnit(player);
+
+        floats.forEach(ft => {
+          ctx.globalAlpha = Math.max(0, ft.life);
+          ctx.font = '800 13px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      let prevT = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - prevT) / 1000);
+        prevT = now;
+        stepArena(dt);
+        drawArena();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+
+      // Events
+      document.getElementById('btn-battle').addEventListener('click', beginMatchmaking);
+      document.getElementById('end-play-again').addEventListener('click', beginMatchmaking);
+
+      function goLobby() {
+        inMatch = false;
+        matchEnded = false;
+        showAimLine = false;
+        endOverlay.classList.remove('open');
+        mmOverlay.classList.remove('open');
+        document.getElementById('controls-layer').classList.remove('active');
+        arenaView.classList.remove('active');
+        lobbyEl.classList.remove('hidden');
+        updateUI();
+      }
+
+      document.getElementById('btn-quit-battle').addEventListener('click', goLobby);
+      document.getElementById('end-go-lobby').addEventListener('click', goLobby);
+
+      function openModal(id) {
+        updateUI();
+        document.getElementById(id).classList.add('open');
+      }
+
+      document.getElementById('btn-open-trophies').addEventListener('click', () => openModal('modal-trophies'));
+      document.getElementById('top-trophies-pill').addEventListener('click', () => openModal('modal-trophies'));
+      document.getElementById('btn-open-pass').addEventListener('click', () => openModal('modal-pass'));
+      document.getElementById('top-pass-pill').addEventListener('click', () => openModal('modal-pass'));
+      document.getElementById('btn-open-brawlers').addEventListener('click', () => openModal('modal-brawlers'));
+      document.getElementById('btn-open-shop').addEventListener('click', () => openModal('modal-shop'));
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.getAttribute('data-close')).classList.remove('open');
+        });
+      });
+
+      document.getElementById('pass-prev-btn').addEventListener('click', () => {
+        state.passOffset = Math.max(1, state.passOffset - 1);
+        saveState();
+      });
+
+      document.getElementById('pass-next-btn').addEventListener('click', () => {
+        state.passOffset = Math.min(246, state.passOffset + 1);
+        saveState();
+      });
+
+      document.getElementById('pass-toggle-vip-btn').addEventListener('click', () => {
+        if (state.hasVip) return toast('VIP כבר פעיל!');
+        if (state.gems >= 200) {
+          state.gems -= 200;
+          state.hasVip = true;
+          saveState();
+          toast('👑 VIP PASS הופעל!');
+        }
+      });
+
+      document.querySelectorAll('.offer-filters .range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.shopFilter = btn.getAttribute('data-filter');
+          saveState();
+        });
+      });
+
+      document.getElementById('btn-groove').addEventListener('click', () => {
+        state.grooveOn = !state.grooveOn;
+        saveState();
+      });
+
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      document.getElementById('btn-touch-toggle').addEventListener('click', () => {
+        state.joyPref = state.joyPref === 'on' ? 'off' : 'on';
+        saveState();
+        toast(state.joyPref === 'on' ? "ג'ויסטיקים כפולים פעילים" : "ג'ויסטיקים מוסתרים");
+      });
+
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
